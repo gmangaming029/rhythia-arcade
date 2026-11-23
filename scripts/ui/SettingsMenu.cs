@@ -244,7 +244,12 @@ public partial class SettingsMenu : ColorRect
         }
     }
 
-    public void ShowMenu(bool show = true)
+    public void ShowMenu()
+    {
+        ShowMenu(true);
+    }
+
+    public void ShowMenu(bool show)
     {
         Shown = show;
         hideButton.MouseFilter = show ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
