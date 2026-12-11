@@ -313,7 +313,7 @@ We ❤️ developers! Contributions are welcome — whether it's bug fixes, feat
 
 #### 1. Fork the Repository
 
-1. Head to the [Rewrite repository](https://github.com/Rhythia/Client).
+1. Head to the [Rhythia arcade repo] (https://github.com/gmangaming029/rhythia-arcade).
 2. Press the **Fork** button and create a fork under your account.
 
 #### 2. Clone Your Fork
