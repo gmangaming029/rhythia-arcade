@@ -63,6 +63,7 @@ The current client being actively maintained, now in early testing.
 
 You can view all releases on the [Rewrite releases page](https://github.com/Rhythia/Client/releases).
 
+these downloads lead to this client
 | Platform | Direct Download |
 |---|---|
 | **Windows** | [Download](https://github.com/gmangaming029/rhythia-arcade/releases/download/playtesting/windows.zip) |
@@ -78,7 +79,7 @@ The legacy client we all know and (somewhat) love. We recommend this client if y
 > **Nightly is no longer being maintained.** All current development efforts are focused on the Rewrite client above.
 
 You can view all releases on the [Nightly releases page](https://github.com/David20122/sound-space-plus/releases).
-
+these downloads are for the nightly client not built by the rhythia arcade team
 | Platform | Direct Download |
 |---|---|
 | **Windows** | [Download](https://github.com/David20122/sound-space-plus/releases/latest/download/windows.zip) |
@@ -102,6 +103,9 @@ You can view Nightly's source code [here](https://github.com/David20122/sound-sp
 ### Linux
 
 #### GUI File Manager
+> [!WARNING]
+> linux currently does not have a rhythia arcade download
+> you need to download and compile from source to play on linux
 
 > [!TIP]
 > The following packages are recommended: `thunar`, `thunar-archive-plugin`
@@ -309,7 +313,7 @@ We ❤️ developers! Contributions are welcome — whether it's bug fixes, feat
 
 #### 1. Fork the Repository
 
-1. Head to the [Rewrite repository](https://github.com/Rhythia/Client).
+1. Head to the [Rhythia arcade repo] (https://github.com/gmangaming029/rhythia-arcade).
 2. Press the **Fork** button and create a fork under your account.
 
 #### 2. Clone Your Fork

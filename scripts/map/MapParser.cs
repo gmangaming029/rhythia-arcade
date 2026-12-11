@@ -31,7 +31,7 @@ public partial class MapParser : Node
 
     public static async Task BulkImport(string[] files, bool notify = false, bool throwOnFailure = false)
     {
-        if (files.Length == 0 || files == null)
+        if (files.Length == 0 || files == 0)
             return;
 
         if (notify)
