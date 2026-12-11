@@ -32,9 +32,15 @@ public static class CampaignManager
             return [];
 
         loadProgress();
-        updateStageList();
+        Dictionary<string, Map> installedMaps = new(StringComparer.Ordinal);
+        foreach (Map map in MapManager.Maps)
+        {
+            if (!installedMaps.TryGetValue(map.Name, out Map existing) || (!isCampaignMap(existing) && isCampaignMap(map)))
+                installedMaps[map.Name] = map;
+        }
 
-        Dictionary<string, Map> installedMaps = MapManager.Maps.ToDictionary(map => map.Name, StringComparer.Ordinal);
+        updateStageList(installedMaps.Values);
+
         int unlockedCount = 0;
         while (
             unlockedCount < progress.MapNames.Count
@@ -127,10 +133,12 @@ public static class CampaignManager
         }
     }
 
-    private static void updateStageList()
+    private static bool isCampaignMap(Map map) => !map.Ephemeral && map.Notes.Length > 0;
+
+    private static void updateStageList(IEnumerable<Map> maps)
     {
-        List<Map> installedMaps = MapManager
-            .Maps.Where(map => !map.Ephemeral && map.Notes.Length > 0)
+        List<Map> installedMaps = maps
+            .Where(isCampaignMap)
             .OrderBy(map => map.Difficulty)
             .ThenBy(map => map.Rating)
             .ThenBy(map => map.PrettyTitle, StringComparer.CurrentCultureIgnoreCase)
