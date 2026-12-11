@@ -103,6 +103,9 @@ You can view Nightly's source code [here](https://github.com/David20122/sound-sp
 ### Linux
 
 #### GUI File Manager
+> [!WARNING]
+> linux currently does not have a rhythia arcade download
+> you need to download and compile from source to play on linux
 
 > [!TIP]
 > The following packages are recommended: `thunar`, `thunar-archive-plugin`
