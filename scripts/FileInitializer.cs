@@ -25,6 +25,7 @@ public partial class FileInitializer : Node
         }
 
         deepCopy();
+        OstCollectionManager.InstallBundledCollections();
     }
 
     private void importBundledUserFolder()

@@ -140,6 +140,72 @@ public partial class SettingsProfile
     public SettingsItem<bool> SpaceEffects { get; private set; }
 
     /// <summary>
+    /// Controls cinematic edge darkening.
+    /// </summary>
+    [Order]
+    public SettingsItem<double> CinematicVignette { get; private set; }
+
+    /// <summary>
+    /// Controls animated film grain.
+    /// </summary>
+    [Order]
+    public SettingsItem<double> CinematicFilmGrain { get; private set; }
+
+    /// <summary>
+    /// Controls color-channel separation near the screen edges.
+    /// </summary>
+    [Order]
+    public SettingsItem<double> CinematicChromaticAberration { get; private set; }
+
+    /// <summary>
+    /// Controls the height of cinematic letterbox bars.
+    /// </summary>
+    [Order]
+    public SettingsItem<double> CinematicLetterbox { get; private set; }
+
+    /// <summary>
+    /// Controls cinematic color grading.
+    /// </summary>
+    [Order]
+    public SettingsItem<double> CinematicColorGrading { get; private set; }
+
+    /// <summary>
+    /// Controls soft highlight bloom.
+    /// </summary>
+    [Order]
+    public SettingsItem<double> CinematicBloom { get; private set; }
+
+    /// <summary>
+    /// Controls tighter bloom around the brightest highlights.
+    /// </summary>
+    [Order]
+    public SettingsItem<double> CinematicEmissiveBloom { get; private set; }
+
+    /// <summary>
+    /// Controls screen-space lens flare.
+    /// </summary>
+    [Order]
+    public SettingsItem<double> CinematicLensFlare { get; private set; }
+
+    /// <summary>
+    /// Controls barrel or pincushion lens distortion.
+    /// </summary>
+    [Order]
+    public SettingsItem<double> CinematicLensDistortion { get; private set; }
+
+    /// <summary>
+    /// Controls depth-of-field blur.
+    /// </summary>
+    [Order]
+    public SettingsItem<double> CinematicDepthOfField { get; private set; }
+
+    /// <summary>
+    /// Sets the camera focus distance for depth of field.
+    /// </summary>
+    [Order]
+    public SettingsItem<double> CinematicFocusDistance { get; private set; }
+
+    /// <summary>
     /// Overrides the skin's colorset
     /// </summary>
     [Order]
@@ -252,6 +318,18 @@ public partial class SettingsProfile
     /// </summary>
     [Order]
     public SettingsItem<bool> SuperSimpleHUD { get; private set; }
+
+    /// <summary>
+    /// Hides the gameplay HUD while leaving the playfield and cursor visible
+    /// </summary>
+    [Order]
+    public SettingsItem<bool> NoHUD { get; private set; }
+
+    /// <summary>
+    /// Hides the playfield outline
+    /// </summary>
+    [Order]
+    public SettingsItem<bool> NoPlayfieldOutline { get; private set; }
 
     /// <summary>
     /// Moves the Combo Counter to the HUD
@@ -746,6 +824,171 @@ public partial class SettingsProfile
             Section = SettingsSection.Visual,
         };
 
+        CinematicVignette = new(0)
+        {
+            Id = "CinematicVignette",
+            Title = "Vignette",
+            Description = "Darkens the screen edges for a cinematic focus effect",
+            Section = SettingsSection.Visual,
+            UpdateAction = (_, _) => CinematicPostProcess.Refresh(),
+            Slider = new()
+            {
+                Step = 0.05f,
+                MinValue = 0,
+                MaxValue = 1,
+            },
+        };
+
+        CinematicFilmGrain = new(0)
+        {
+            Id = "CinematicFilmGrain",
+            Title = "Film Grain",
+            Description = "Adds subtle animated film grain",
+            Section = SettingsSection.Visual,
+            UpdateAction = (_, _) => CinematicPostProcess.Refresh(),
+            Slider = new()
+            {
+                Step = 0.01f,
+                MinValue = 0,
+                MaxValue = 0.25f,
+            },
+        };
+
+        CinematicChromaticAberration = new(0)
+        {
+            Id = "CinematicChromaticAberration",
+            Title = "Chromatic Aberration",
+            Description = "Separates color channels toward the screen edges; high values can reduce note clarity",
+            Section = SettingsSection.Visual,
+            UpdateAction = (_, _) => CinematicPostProcess.Refresh(),
+            Slider = new()
+            {
+                Step = 0.05f,
+                MinValue = 0,
+                MaxValue = 1,
+            },
+        };
+
+        CinematicLetterbox = new(0)
+        {
+            Id = "CinematicLetterbox",
+            Title = "Letterbox Bars",
+            Description = "Adds black bars at the top and bottom of the gameplay view",
+            Section = SettingsSection.Visual,
+            UpdateAction = (_, _) => CinematicPostProcess.Refresh(),
+            Slider = new()
+            {
+                Step = 0.01f,
+                MinValue = 0,
+                MaxValue = 0.14f,
+            },
+        };
+
+        CinematicColorGrading = new(0)
+        {
+            Id = "CinematicColorGrading",
+            Title = "Color Grading",
+            Description = "Adds a subtle warm film color grade",
+            Section = SettingsSection.Visual,
+            UpdateAction = (_, _) => CinematicPostProcess.Refresh(),
+            Slider = new()
+            {
+                Step = 0.05f,
+                MinValue = 0,
+                MaxValue = 1,
+            },
+        };
+
+        CinematicBloom = new(0)
+        {
+            Id = "CinematicBloom",
+            Title = "Bloom",
+            Description = "Softens and spreads bright highlights; stronger values can reduce clarity",
+            Section = SettingsSection.Visual,
+            UpdateAction = (_, _) => CinematicPostProcess.Refresh(),
+            Slider = new()
+            {
+                Step = 0.05f,
+                MinValue = 0,
+                MaxValue = 1,
+            },
+        };
+
+        CinematicEmissiveBloom = new(0)
+        {
+            Id = "CinematicEmissiveBloom",
+            Title = "Emissive Bloom",
+            Description = "Adds a tighter glow around the brightest parts of the gameplay image",
+            Section = SettingsSection.Visual,
+            UpdateAction = (_, _) => CinematicPostProcess.Refresh(),
+            Slider = new()
+            {
+                Step = 0.05f,
+                MinValue = 0,
+                MaxValue = 1,
+            },
+        };
+
+        CinematicLensFlare = new(0)
+        {
+            Id = "CinematicLensFlare",
+            Title = "Lens Flare",
+            Description = "Adds a subtle screen-space flare around bright highlights",
+            Section = SettingsSection.Visual,
+            UpdateAction = (_, _) => CinematicPostProcess.Refresh(),
+            Slider = new()
+            {
+                Step = 0.05f,
+                MinValue = 0,
+                MaxValue = 1,
+            },
+        };
+
+        CinematicLensDistortion = new(0)
+        {
+            Id = "CinematicLensDistortion",
+            Title = "Lens Distortion",
+            Description = "Bends the gameplay image into a barrel or pincushion lens shape",
+            Section = SettingsSection.Visual,
+            UpdateAction = (_, _) => CinematicPostProcess.Refresh(),
+            Slider = new()
+            {
+                Step = 0.05f,
+                MinValue = -0.5f,
+                MaxValue = 0.5f,
+            },
+        };
+
+        CinematicDepthOfField = new(0)
+        {
+            Id = "CinematicDepthOfField",
+            Title = "Depth of Field",
+            Description = "Blurs objects away from the focus distance; strong blur can obscure notes",
+            Section = SettingsSection.Visual,
+            UpdateAction = (_, _) => CinematicPostProcess.Refresh(),
+            Slider = new()
+            {
+                Step = 0.05f,
+                MinValue = 0,
+                MaxValue = 1,
+            },
+        };
+
+        CinematicFocusDistance = new(10)
+        {
+            Id = "CinematicFocusDistance",
+            Title = "Depth of Field Focus Distance",
+            Description = "Sets the distance at which the gameplay camera is focused",
+            Section = SettingsSection.Visual,
+            UpdateAction = (_, _) => CinematicPostProcess.Refresh(),
+            Slider = new()
+            {
+                Step = 0.5f,
+                MinValue = 2,
+                MaxValue = 40,
+            },
+        };
+
         NoteColors = new("skin")
         {
             Id = "Colors",
@@ -982,6 +1225,24 @@ public partial class SettingsProfile
             Title = "Super Simple HUD",
             Description = "Hides health bar, song duration, and song name",
             Section = SettingsSection.Visual,
+        };
+
+        NoHUD = new(false)
+        {
+            Id = "NoHUD",
+            Title = "No HUD",
+            Description = "Hides gameplay HUD elements while keeping the playfield and cursor visible",
+            Section = SettingsSection.Visual,
+            UpdateAction = (value, _) => Game.Instance?.Runner?.HudManager?.SetNoHud(value),
+        };
+
+        NoPlayfieldOutline = new(false)
+        {
+            Id = "NoPlayfieldOutline",
+            Title = "No Playfield Outline",
+            Description = "Hides the playfield border",
+            Section = SettingsSection.Visual,
+            UpdateAction = (value, _) => Grid.SetPlayfieldOutlineHidden(value),
         };
 
         AltComboCounter = new(false)
@@ -1536,6 +1797,10 @@ public partial class SettingsProfile
     private void updateApproachTime()
     {
         ApproachTime.Value = ApproachDistance / ApproachRate;
+        if (VideoBackgroundDistance != null)
+        {
+            SkinManager.UpdateVideoBackgroundDistance(VideoBackgroundDistance.Value);
+        }
     }
 
     private void updateWindowMode()
@@ -1577,6 +1842,14 @@ public partial class SettingsProfile
         [
             "skin",
             "void",
+            "infiniteframes",
+            "shattered",
+            "helix",
+            "gridspace",
+            "crystal",
+            "orbit",
+            "poly",
+            "arches",
             "grid",
             "squircles",
             "waves",

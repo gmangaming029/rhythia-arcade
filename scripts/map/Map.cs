@@ -187,6 +187,7 @@ public partial class Map : RefCounted
                 ["Artist"] = Artist,
                 ["ArtistLink"] = ArtistLink,
                 ["ArtistPlatform"] = ArtistPlatform,
+                ["Collection"] = Collection,
                 ["Title"] = Title,
                 ["Rating"] = Rating,
                 ["Mappers"] = Mappers,

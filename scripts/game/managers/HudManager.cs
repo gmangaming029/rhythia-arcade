@@ -14,9 +14,21 @@ public partial class HudManager : Node3D
     private Vector3 defaultPosition;
     private Vector3 defaultGridPosition;
     private bool parallaxPositionsInitialized;
+    private bool noHud;
+    private bool visibilitySnapshotReady;
+    private readonly Dictionary<VisualInstance3D, bool> originalVisualVisibility = [];
+    private readonly Dictionary<CanvasItem, bool> originalCanvasVisibility = [];
 
     public void Init()
     {
+        if (visibilitySnapshotReady)
+        {
+            restoreHudVisibility();
+        }
+        originalVisualVisibility.Clear();
+        originalCanvasVisibility.Clear();
+        visibilitySnapshotReady = false;
+
         Runner ??= GetParent<Runner>();
         components = findAllComponents(this);
 
@@ -44,6 +56,20 @@ public partial class HudManager : Node3D
             component.Runner = Runner;
             component.Init();
         }
+
+        noHud = Runner.Attempt.Settings.NoHUD;
+        captureHudVisibility();
+        visibilitySnapshotReady = true;
+        applyNoHudVisibility();
+    }
+
+    public void SetNoHud(bool hidden)
+    {
+        noHud = hidden;
+        if (visibilitySnapshotReady)
+        {
+            applyNoHudVisibility();
+        }
     }
 
     public void DisplayModifier(Modifier mod)
@@ -53,6 +79,10 @@ public partial class HudManager : Node3D
         icon.Visible = true;
         modifierTemplate.GetParent().AddChild(icon);
         modifierIcons.Add(icon);
+        if (noHud)
+        {
+            setHudBranchVisibility(icon, false);
+        }
         positionModifiers();
     }
 
@@ -63,6 +93,91 @@ public partial class HudManager : Node3D
             Vector3 pos = modifierTemplate.Position;
             pos.X = (i - (modifierIcons.Count - 1) / 2f) * 0.75f;
             modifierIcons[i].Position = pos;
+        }
+    }
+
+    private void captureHudVisibility()
+    {
+        foreach (Node child in GetChildren())
+        {
+            if (child != grid)
+            {
+                captureHudBranchVisibility(child);
+            }
+        }
+    }
+
+    private void captureHudBranchVisibility(Node node)
+    {
+        if (node is VisualInstance3D visual)
+        {
+            originalVisualVisibility.TryAdd(visual, visual.Visible);
+        }
+        else if (node is CanvasItem canvasItem)
+        {
+            originalCanvasVisibility.TryAdd(canvasItem, canvasItem.Visible);
+        }
+
+        foreach (Node child in node.GetChildren())
+        {
+            captureHudBranchVisibility(child);
+        }
+    }
+
+    private void applyNoHudVisibility()
+    {
+        foreach (Node child in GetChildren())
+        {
+            if (child != grid)
+            {
+                setHudBranchVisibility(child, !noHud);
+            }
+        }
+    }
+
+    private void setHudBranchVisibility(Node node, bool visible)
+    {
+        if (node is VisualInstance3D visual)
+        {
+            if (!originalVisualVisibility.TryGetValue(visual, out bool originalVisible))
+            {
+                originalVisible = visual.Visible;
+                originalVisualVisibility.Add(visual, originalVisible);
+            }
+            visual.Visible = visible && originalVisible;
+        }
+        else if (node is CanvasItem canvasItem)
+        {
+            if (!originalCanvasVisibility.TryGetValue(canvasItem, out bool originalVisible))
+            {
+                originalVisible = canvasItem.Visible;
+                originalCanvasVisibility.Add(canvasItem, originalVisible);
+            }
+            canvasItem.Visible = visible && originalVisible;
+        }
+
+        foreach (Node child in node.GetChildren())
+        {
+            setHudBranchVisibility(child, visible);
+        }
+    }
+
+    private void restoreHudVisibility()
+    {
+        foreach (var entry in originalVisualVisibility)
+        {
+            if (GodotObject.IsInstanceValid(entry.Key))
+            {
+                entry.Key.Visible = entry.Value;
+            }
+        }
+
+        foreach (var entry in originalCanvasVisibility)
+        {
+            if (GodotObject.IsInstanceValid(entry.Key))
+            {
+                entry.Key.Visible = entry.Value;
+            }
         }
     }
 

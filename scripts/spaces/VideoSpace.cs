@@ -5,11 +5,15 @@ using Godot;
 public partial class VideoSpace : BaseSpace
 {
     private const float DefaultBackgroundDistance = 100f;
+    private const float SpawnClearance = 5f;
+    private const float CursorPlaneDepth = 0f;
 
     public string VideoPath { get; set; }
 
     private Camera3D videoCamera;
+    private Camera3D projectionCamera;
     private MeshInstance3D videoBackground;
+    private ShaderMaterial videoMaterial;
     private float videoAspectRatio = 16f / 9f;
     private double backgroundDistance = DefaultBackgroundDistance;
 
@@ -95,45 +99,127 @@ public partial class VideoSpace : BaseSpace
             Loop = true,
             Expand = true,
             VolumeDb = -80,
+            ProcessMode = Node.ProcessModeEnum.Always,
+            SpeedScale = 1,
         };
         player.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         viewport.AddChild(player);
 
-        var material = new StandardMaterial3D
+        videoMaterial = new ShaderMaterial
         {
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-            CullMode = BaseMaterial3D.CullModeEnum.Disabled,
-            AlbedoTexture = viewport.GetTexture(),
+            Shader = GD.Load<Shader>("res://scripts/shaders/video_background_projection.gdshader"),
         };
+        videoMaterial.SetShaderParameter("video_texture", viewport.GetTexture());
+        videoMaterial.SetShaderParameter("cursor_uv", new Vector2(-1, -1));
         videoBackground = new MeshInstance3D
         {
             Name = "VideoBackground",
-            Mesh = new QuadMesh { Material = material },
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Mesh = new QuadMesh { Material = videoMaterial },
         };
         AddChild(videoBackground);
-        updateBackgroundTransform();
 
         base._Ready();
+        setProjectionCamera(videoCamera);
         player.Play();
+    }
+
+    public override void UpdateState(bool playing)
+    {
+        base.UpdateState(playing);
+        setProjectionCamera(playing ? Game.Instance?.Runner?.Camera : videoCamera);
+    }
+
+    public override void _Process(double delta)
+    {
+        base._Process(delta);
+
+        if (projectionCamera == null || videoBackground == null)
+        {
+            return;
+        }
+
+        updateBackgroundTransform();
+        updateCursorGuard();
     }
 
     public void SetBackgroundDistance(double distance)
     {
-        backgroundDistance = Math.Clamp(distance, 20, 200);
+        double spawnDistance = SettingsManager.Instance?.Settings.ApproachDistance.Value ?? 0;
+        double playfieldDistance = Math.Max(spawnDistance, CursorPlaneDepth) + SpawnClearance;
+        backgroundDistance = Math.Clamp(Math.Max(distance, playfieldDistance), 20, 200);
+        updateBackgroundTransform();
+    }
+
+    private void setProjectionCamera(Camera3D camera)
+    {
+        if (camera == null || videoBackground == null)
+        {
+            return;
+        }
+
+        projectionCamera = camera;
         updateBackgroundTransform();
     }
 
     private void updateBackgroundTransform()
     {
-        if (videoCamera == null || videoBackground?.Mesh is not QuadMesh quad)
+        if (projectionCamera == null || videoBackground?.Mesh is not QuadMesh quad)
         {
             return;
         }
 
         float distance = (float)backgroundDistance;
-        float height = 2f * distance * Mathf.Tan(Mathf.DegToRad(videoCamera.Fov / 2f)) * 1.05f;
+        Rect2 visibleRect = projectionCamera.GetViewport().GetVisibleRect();
+        Vector2 viewportSize = visibleRect.Size;
+        float aspectRatio = viewportSize.Y > 0 ? viewportSize.X / viewportSize.Y : videoAspectRatio;
+        float frustumHeight = 2f * distance * Mathf.Tan(Mathf.DegToRad(projectionCamera.Fov / 2f));
+        float frustumWidth = frustumHeight * aspectRatio;
+        float height = Mathf.Max(frustumHeight, frustumWidth / videoAspectRatio) * 1.1f;
         float width = height * videoAspectRatio;
+
         quad.Size = new Vector2(width, height);
-        videoBackground.Position = new Vector3(0, 0, -distance);
+        Vector3 position = projectionCamera.GlobalPosition + projectionCamera.GlobalBasis * new Vector3(0, 0, -distance);
+        videoBackground.GlobalTransform = new Transform3D(projectionCamera.GlobalBasis, position);
+    }
+
+    private void updateCursorGuard()
+    {
+        if (videoMaterial == null)
+        {
+            return;
+        }
+
+        MeshInstance3D cursor = Playing ? Game.Instance?.Runner?.Cursor : null;
+        if (cursor == null || !IsInstanceValid(cursor) || projectionCamera == null)
+        {
+            videoMaterial.SetShaderParameter("cursor_uv", new Vector2(-1, -1));
+            return;
+        }
+
+        if (videoBackground?.Mesh is not QuadMesh quad)
+        {
+            return;
+        }
+
+        Vector3 cursorInCameraSpace = projectionCamera.ToLocal(cursor.GlobalPosition);
+        float cursorDepth = -cursorInCameraSpace.Z;
+        if (cursorDepth <= 0)
+        {
+            videoMaterial.SetShaderParameter("cursor_uv", new Vector2(-1, -1));
+            return;
+        }
+
+        Vector3 cursorAtPlane = cursorInCameraSpace * ((float)backgroundDistance / cursorDepth);
+        Vector2 cursorUv = new(
+            0.5f + cursorAtPlane.X / quad.Size.X,
+            0.5f - cursorAtPlane.Y / quad.Size.Y
+        );
+        float cursorSize = (cursor.Mesh as QuadMesh)?.Size.Y ?? 0.263f;
+        float cursorScale = cursor.GlobalBasis.Y.Length();
+        float cursorRadius = cursorSize * cursorScale * (float)backgroundDistance / cursorDepth / (2f * quad.Size.Y);
+
+        videoMaterial.SetShaderParameter("cursor_uv", cursorUv);
+        videoMaterial.SetShaderParameter("cursor_radius", Mathf.Clamp(cursorRadius * 1.5f + 0.01f, 0.025f, 0.12f));
     }
 }

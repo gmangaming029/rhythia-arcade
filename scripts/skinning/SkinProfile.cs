@@ -33,6 +33,16 @@ public partial class SkinProfile : RefCounted
 
     public ImageTexture SettingsButtonImage { get; set; } = new();
 
+    public ImageTexture SettingsGameplayIcon { get; set; } = new();
+
+    public ImageTexture SettingsVisualIcon { get; set; } = new();
+
+    public ImageTexture SettingsAudioIcon { get; set; } = new();
+
+    public ImageTexture SettingsVideoIcon { get; set; } = new();
+
+    public ImageTexture SettingsOtherIcon { get; set; } = new();
+
     public ImageTexture OpenFolderButtonImage { get; set; } = new();
 
     public ImageTexture ImportButtonImage { get; set; } = new();

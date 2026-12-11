@@ -169,6 +169,20 @@ note_texture = "note.png"
 
 PNG and OBJ files in the user `meshes` folder are listed in **Settings** → **Visual** → **Note Mesh**. Selecting a PNG renders it as a 3D note with its alpha transparency. Choose `skin` to use the skin's configured `note_texture` or `note_mesh`. PNG notes are tinted by the selected note colors.
 
+### Skin Settings Icons
+
+The settings category tiles use skin-loadable SVG icons. Add or replace any of these files in the selected skin folder to customize them:
+
+```text
+ui/settings/gameplay.svg
+ui/settings/visual.svg
+ui/settings/audio.svg
+ui/settings/video.svg
+ui/settings/other.svg
+```
+
+Missing icons fall back to the defaults in `skins/default`. SVG icons are rendered at their declared dimensions and can use transparency.
+
 ### Skin Intro Video
 
 Add an optional `warning.ogv` and/or `intro.ogv` file to the selected skin folder. `warning.ogv`, when present, plays first with audio muted; `intro.ogv` then plays with its audio. Both play once, and startup continues to the menu when loading is complete. Press a key, mouse button, or controller button to skip the current video. Videos must use Ogg Theora (`.ogv`), supported by Godot's built-in video player.
@@ -181,6 +195,8 @@ Choose **Background Editor** from the top menu to preview and edit the selected 
 
 Pause a game, open **Settings** → **Visual**, and select **HUD Side Panel Layout** to customize the side panels around the playfield. Select a widget from the list or click it in the preview, drag it to reposition, and adjust its position, size, or visibility. Save the layout to keep it across sessions, or reset it to the default arrangement. The layout is stored in `side-panel-layout.json` in the Rhythia user folder.
 
+The **No HUD** option hides gameplay HUD elements while keeping the playfield and cursor visible. **No Playfield Outline** hides the playfield border without hiding notes or the cursor.
+
 ### Display Test
 
 Choose **Display Test** from the top menu to open full-screen color-bar, grayscale, geometry/safe-area, CRT convergence/overscan, and gameplay-readability patterns. Use the on-screen buttons, Left/Right, or keys 1-5 to switch patterns; press Escape to close. Use the same test on each monitor and compare readability, safe areas, and color detail.
@@ -189,7 +205,28 @@ The **Center Main Menu Buttons** option in **Settings** → **Visual** moves the
 
 ### Video Backgrounds
 
-Convert videos to Ogg Theora (`.ogv`) and put them in the user data `spaces` folder (for example, `%appdata%\Rhythia\spaces` on Windows). Restart the game, then select the video from **Settings** → **Visual** → **Menu Space** or **Game Space**. Adjust **Video Background Distance** in Visual settings to move the video behind the playfield; the image scales to continue filling the view. Videos loop silently using Godot's built-in video player.
+Convert videos to Ogg Theora (`.ogv`) and put them in the user data `spaces` folder (for example, `%appdata%\Rhythia\spaces` on Windows). Restart the game, then select the video from **Settings** → **Visual** → **Menu Space** or **Game Space**. Adjust **Video Background Distance** in Visual settings to move the video behind the playfield; during gameplay, the video is projected onto a camera-aligned 3D plane sized to cover the view, with notes remaining in front. The gameplay cursor is drawn as a screen-space overlay above the 3D scene, and the video dims around it for visibility. Videos loop silently and update continuously; playback cadence is limited by the video's frame rate and the game's rendered frame rate.
+
+### Cinematic Gameplay Effects
+
+Open **Settings** → **Visual** from the main menu or during gameplay to adjust vignette, film grain, chromatic aberration, letterbox bars, color grading, bloom, emissive bloom, lens flare, lens distortion, and depth of field. Effects are off by default and process the 3D view (including the main menu background) without covering the menu UI. Depth of field uses the **Depth of Field Focus Distance** slider; stronger blur and color-channel separation can make notes harder to read, while bloom and lens flare may add rendering cost.
+
+### Bundled OST Collections
+
+Put each bundled collection in its own folder under the project-root `OST` directory. Add a `collection.json` at the collection folder's root and place its `.phxm` charts and optional cover image in that folder (or its subfolders). At startup, missing files are copied into the matching collection folder in the Rhythia user folder's `ost` directory; existing files are never overwritten. The charts are imported into the regular `maps` directory and appear in the play menu; selecting a collection opens its charts.
+
+Example `OST/Example Collection/collection.json`:
+
+```json
+{
+  "name": "Example Collection",
+  "creator": "Rhythia",
+  "image": "",
+  "outline_color": "#FF0055"
+}
+```
+
+`image` is optional; when set, it must be a path relative to the collection folder. `outline_color` accepts a Godot HTML color string. The folder name is the collection ID stored with each chart.
 
 ---
 
@@ -214,6 +251,7 @@ Maps aren't included in the game by default; they must be downloaded and importe
 ```
 ├── fonts/           # Font assets
 ├── meshes/          # 3D mesh assets
+├── OST/             # Bundled PHXM chart collections and collection.json files
 ├── prefabs/         # Reusable scene prefabs (UI elements, etc.)
 ├── scenes/          # Main game scenes (menu, game, results, etc.)
 ├── scripts/         # C# source code
@@ -244,6 +282,7 @@ Maps aren't included in the game by default; they must be downloaded and importe
 | Godot engine version used to build the project | `Rhythia.csproj` → `Godot.NET.Sdk` version |
 | Minimum Godot feature version advertised by the project | `project.godot` → `[application]` → `config/features` |
 | Bundled default user files | Add or edit files under `user/` |
+| Built-in gameplay background spaces | Add a scene under `prefabs/spaces/` and its name to `SettingsProfile.getAvailableSpaces()` |
 
 The menu's version label and release-notes link read `config/version` from `project.godot`; update that value instead of changing the UI scripts.
 

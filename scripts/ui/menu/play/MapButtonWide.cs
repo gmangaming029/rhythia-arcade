@@ -56,6 +56,12 @@ public partial class MapButtonWide : MapButton
         stickoutOffset = selected ? 0.05f : 0;
     }
 
+    public override void UpdateCollectionInfo(MapCollection collection)
+    {
+        base.UpdateCollectionInfo(collection);
+        extra.Text = $"[outline_size=2][outline_color=000000][color={collection.OutlineColor.ToHtml()}]Collection [color=808080]by [color=b0b0b0]{Util.String.SanitizeBBCode(collection.Creator)}";
+    }
+
     public override void UpdateSkin(SkinProfile skin = null)
     {
         skin ??= SkinManager.Instance.Skin;

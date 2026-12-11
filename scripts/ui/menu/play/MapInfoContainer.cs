@@ -520,7 +520,7 @@ public partial class MapInfoContainer : Panel, ISkinnable
 
         if (!string.IsNullOrWhiteSpace(Map.Collection))
         {
-            details += $"\n[b]Collection:[/b] {value(Map.Collection)}";
+            details += $"\n[b]Collection:[/b] {value(OstCollectionManager.GetDisplayName(Map.Collection))}";
         }
 
         if (!string.IsNullOrWhiteSpace(Map.ArtistPlatform))

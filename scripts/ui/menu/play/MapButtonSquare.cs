@@ -68,6 +68,16 @@ public partial class MapButtonSquare : MapButton
         coverBackground.SelfModulate = color;
     }
 
+    public override void UpdateCollectionInfo(MapCollection collection)
+    {
+        base.UpdateCollectionInfo(collection);
+        difficulty.Text = "Collection";
+        author.Text = collection.Creator;
+        length.Text = $"{collection.MapCount} maps";
+        difficulty.LabelSettings.FontColor = collection.OutlineColor;
+        coverBackground.SelfModulate = collection.OutlineColor;
+    }
+
     public override void UpdateSkin(SkinProfile skin = null)
     {
         skin ??= SkinManager.Instance.Skin;
@@ -82,9 +92,9 @@ public partial class MapButtonSquare : MapButton
         Cover.Modulate = Color.Color8(255, 255, 255, (byte)(Hovered || Selected ? 200 : 128));
         OutlineShader.SetShaderParameter(
             "outline_color",
-            Selected ? selectColor
-                : Hovered ? hoverColor
-                : idleColor
+            Selected ? (CollectionEntry?.OutlineColor ?? selectColor)
+                : Hovered ? (CollectionEntry?.OutlineColor ?? hoverColor)
+                : (CollectionEntry?.OutlineColor ?? idleColor)
         );
     }
 }

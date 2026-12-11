@@ -72,6 +72,11 @@ public partial class SkinManager : Node
         skin.MissFeedbackImage = loadTexture("game/miss_feedback.png");
 
         skin.SettingsButtonImage = loadTexture("ui/buttons/settings.png");
+        skin.SettingsGameplayIcon = loadTexture("ui/settings/gameplay.svg");
+        skin.SettingsVisualIcon = loadTexture("ui/settings/visual.svg");
+        skin.SettingsAudioIcon = loadTexture("ui/settings/audio.svg");
+        skin.SettingsVideoIcon = loadTexture("ui/settings/video.svg");
+        skin.SettingsOtherIcon = loadTexture("ui/settings/other.svg");
         skin.OpenFolderButtonImage = loadTexture("ui/buttons/open_folder.png");
         skin.ImportButtonImage = loadTexture("ui/buttons/import.png");
         skin.RandomButtonImage = loadTexture("ui/buttons/random.png");
@@ -247,8 +252,23 @@ public partial class SkinManager : Node
             fullPath = fallbackPath;
         }
 
-        var image = Image.LoadFromFile(fullPath);
-        if (image == null)
+        Image image;
+        if (fullPath.EndsWith(".svg", System.StringComparison.OrdinalIgnoreCase))
+        {
+            image = new Image();
+            Error error = image.LoadSvgFromBuffer(File.ReadAllBytes(fullPath));
+            if (error != Error.Ok)
+            {
+                Logger.Log($"Could not load skin SVG: {fullPath} ({error})", true);
+                return null;
+            }
+        }
+        else
+        {
+            image = Image.LoadFromFile(fullPath);
+        }
+
+        if (image == null || image.IsEmpty())
             return null;
 
         image.Convert(Image.Format.Rgba8);

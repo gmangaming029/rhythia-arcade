@@ -16,7 +16,7 @@ public partial class NoteRenderer : Renderer, IRenderer<Note>
 
     public override void _Ready()
     {
-        runner ??= GetParent().GetParent<Runner>();
+        runner ??= GetParent().GetParent() as Runner;
 
         NoteMultiMesh = new()
         {
@@ -76,7 +76,16 @@ public partial class NoteRenderer : Renderer, IRenderer<Note>
 
     public void Render(double delta, double time, IList<Note> notes)
     {
-        var attempt = runner.Attempt;
+        RenderNotes(delta, time, notes, runner.Attempt);
+    }
+
+    public void RenderPreview(double delta, double time, IList<Note> notes, Attempt attempt)
+    {
+        RenderNotes(delta, time, notes, attempt);
+    }
+
+    private void RenderNotes(double delta, double time, IList<Note> notes, Attempt attempt)
+    {
         float ar = (float)(double)Settings.ApproachRate;
         float ad = (float)(double)Settings.ApproachDistance;
         float at = (float)(double)Settings.ApproachTime;

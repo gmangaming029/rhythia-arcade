@@ -11,6 +11,29 @@ $Preset = $Preset.Trim()
 $ExportFileName = $ExportFileName.Trim()
 $ArchiveName = $ArchiveName.Trim()
 $presetFile = Join-Path $projectRoot "export_presets.cfg"
+$projectFile = Join-Path $projectRoot "project.godot"
+$projectConfig = Get-Content -LiteralPath $projectFile -Raw
+$projectNameMatch = [Regex]::Match($projectConfig, '(?m)^config/name="([^"]+)"$')
+$projectVersionMatch = [Regex]::Match($projectConfig, '(?m)^config/version="([^"]+)"$')
+
+if (-not $projectNameMatch.Success) {
+    throw "Could not read config/name from project.godot."
+}
+if (-not $projectVersionMatch.Success) {
+    throw "Could not read config/version from project.godot."
+}
+
+$projectName = $projectNameMatch.Groups[1].Value
+$projectVersion = $projectVersionMatch.Groups[1].Value
+$versionNumberMatch = [Regex]::Match($projectVersion, '(?<!\d)(\d+\.\d+\.\d+(?:\.\d+)?)(?!\d)')
+if (-not $versionNumberMatch.Success) {
+    throw "Could not find a numeric version in project.godot config/version '$projectVersion'."
+}
+
+$productVersion = $versionNumberMatch.Groups[1].Value
+if (($productVersion.Split('.')).Count -eq 3) {
+    $productVersion += ".0"
+}
 
 if (-not (Test-Path -LiteralPath $presetFile -PathType Leaf)) {
     throw "Missing export_presets.cfg. Create an export preset named '$Preset' in the Godot editor first."
@@ -55,6 +78,7 @@ foreach ($fileName in @("project.godot", "packages.lock.json")) {
         $projectFilesToPreserve[$filePath] = [IO.File]::ReadAllBytes($filePath)
     }
 }
+$projectFilesToPreserve[$presetFile] = [IO.File]::ReadAllBytes($presetFile)
 $bundledDotnetDirectory = Join-Path $projectRoot ".dotnet"
 $previousDotnetRoot = $env:DOTNET_ROOT
 $previousPath = $env:PATH
@@ -92,8 +116,81 @@ function Invoke-Godot {
     }
 }
 
+function Set-PresetSetting {
+    param(
+        [string]$Contents,
+        [string]$PresetId,
+        [string]$SectionSuffix,
+        [string]$Setting,
+        [string]$Value
+    )
+
+    $sectionPattern = '(?s)(^\[preset\.' + [Regex]::Escape($PresetId) + [Regex]::Escape($SectionSuffix) + '\]\r?\n)(.*?)(?=^\[|\z)'
+    $sectionMatch = [Regex]::Match($Contents, $sectionPattern, [System.Text.RegularExpressions.RegexOptions]::Multiline)
+    if (-not $sectionMatch.Success) {
+        throw "Export settings section for preset '$Preset' was not found."
+    }
+
+    $settingPattern = '(?m)^' + [Regex]::Escape($Setting) + '=[^\r\n]*'
+    if (-not [Regex]::IsMatch($sectionMatch.Groups[2].Value, $settingPattern)) {
+        throw "Export setting '$Setting' is missing from preset '$Preset'."
+    }
+
+    $escapedValue = $Value.Replace('\', '\\').Replace('"', '\"')
+    $replacement = "$Setting=`"$escapedValue`""
+    $evaluator = [System.Text.RegularExpressions.MatchEvaluator]{
+        param($match)
+        return $replacement
+    }
+    $updatedOptions = [Regex]::Replace($sectionMatch.Groups[2].Value, $settingPattern, $evaluator, 1)
+
+    return $Contents.Substring(0, $sectionMatch.Groups[2].Index) +
+        $updatedOptions +
+        $Contents.Substring($sectionMatch.Groups[2].Index + $sectionMatch.Groups[2].Length)
+}
+
 try {
     New-Item -ItemType Directory -Path $stageDirectory -Force | Out-Null
+    if ($Preset -eq "Windows Desktop") {
+        $iconGenerator = Join-Path $projectRoot "Regenerate Icon.ps1"
+        if (-not (Test-Path -LiteralPath $iconGenerator -PathType Leaf)) {
+            throw "Logo icon generator not found: $iconGenerator"
+        }
+
+        & $iconGenerator
+        $iconPath = Join-Path $projectRoot "textures\icon.ico"
+        if (-not (Test-Path -LiteralPath $iconPath -PathType Leaf)) {
+            throw "Logo icon was not generated: $iconPath"
+        }
+
+        $presetHeaders = [Regex]::Matches($presetContents, '(?m)^\[preset\.(\d+)\]\r?$')
+        $presetId = $null
+        foreach ($header in $presetHeaders) {
+            $sectionStart = $header.Index + $header.Length
+            $remainingContents = $presetContents.Substring($sectionStart)
+            $nextHeader = [Regex]::Match($remainingContents, '(?m)^\[')
+            $sectionLength = if ($nextHeader.Success) { $nextHeader.Index } else { $remainingContents.Length }
+            $section = $remainingContents.Substring(0, $sectionLength)
+            $nameMatch = [Regex]::Match($section, '(?m)^name="([^"]+)"$')
+            if ($nameMatch.Success -and $nameMatch.Groups[1].Value -eq $Preset) {
+                $presetId = $header.Groups[1].Value
+                break
+            }
+        }
+
+        if ($null -eq $presetId) {
+            throw "Export preset '$Preset' was not found."
+        }
+
+        $presetContents = Set-PresetSetting -Contents $presetContents -PresetId $presetId -SectionSuffix "" -Setting "exclude_filter" -Value "build/*"
+        $presetContents = Set-PresetSetting -Contents $presetContents -PresetId $presetId -SectionSuffix ".options" -Setting "application/icon" -Value "res://textures/icon.ico"
+        $presetContents = Set-PresetSetting -Contents $presetContents -PresetId $presetId -SectionSuffix ".options" -Setting "application/file_version" -Value $productVersion
+        $presetContents = Set-PresetSetting -Contents $presetContents -PresetId $presetId -SectionSuffix ".options" -Setting "application/product_version" -Value $productVersion
+        $presetContents = Set-PresetSetting -Contents $presetContents -PresetId $presetId -SectionSuffix ".options" -Setting "application/product_name" -Value $projectName
+        [IO.File]::WriteAllText($presetFile, $presetContents, [System.Text.UTF8Encoding]::new($false))
+    }
+
+    Write-Output "Building $projectName version $projectVersion."
     Invoke-Godot -Arguments @("--headless", "--path", $projectRoot, "--editor", "--build-solutions", "--quit") -Action "build the C# solution"
     Invoke-Godot -Arguments @("--headless", "--path", $projectRoot, "--export-release", $Preset, $exportPath) -Action "export preset '$Preset'"
     if (-not (Test-Path -LiteralPath $exportPath -PathType Leaf)) {

@@ -70,6 +70,9 @@ public partial class Rhythia : Node
             File.Delete(file);
         }
 
+        await OstCollectionManager.ImportMaps();
+        MapManager.LoadMaps();
+
         // Temporary map testing support
         string[] cmdArgs = OS.GetCmdlineArgs();
 

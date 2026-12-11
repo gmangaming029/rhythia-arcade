@@ -27,6 +27,15 @@ public partial class BaseSpace : Node3D
         {
             BackgroundEditorLayout.Load(BackgroundId).Apply(this);
         }
+
+        if (SceneManager.Scene is MainMenu)
+        {
+            CanvasLayer cinematicLayer = new() { Name = "CinematicPostProcessLayer", Layer = 1 };
+            CinematicPostProcess effects = new() { Name = "CinematicPostProcess" };
+            effects.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+            cinematicLayer.AddChild(effects);
+            AddChild(cinematicLayer);
+        }
     }
 
     public string BackgroundId { get; set; }

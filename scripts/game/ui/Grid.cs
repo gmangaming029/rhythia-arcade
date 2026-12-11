@@ -11,10 +11,17 @@ public partial class Grid : MeshInstance3D, IUIComponent
     public MeshInstance3D GridGuides { get; set; }
     public MeshInstance3D VisibilityAssist { get; set; }
 
+    private Mesh playfieldMesh;
     private static readonly PackedScene hit_feedback = GD.Load<PackedScene>("res://prefabs/hit_popup.tscn");
     private static readonly PackedScene miss_feedback = GD.Load<PackedScene>("res://prefabs/miss_icon.tscn");
     private int hitPopups,
         missPopups;
+
+    public override void _Ready()
+    {
+        base._Ready();
+        playfieldMesh = Mesh;
+    }
 
     public override void _ExitTree()
     {
@@ -53,9 +60,27 @@ public partial class Grid : MeshInstance3D, IUIComponent
 
         CursorTrail.Transparency = 1f - alpha;
 
-        (GetActiveMaterial(0) as StandardMaterial3D).AlbedoTexture = SkinManager.Instance.Skin.GridImage;
+        if (playfieldMesh?.SurfaceGetMaterial(0) is StandardMaterial3D gridMaterial)
+        {
+            gridMaterial.AlbedoTexture = SkinManager.Instance.Skin.GridImage;
+        }
+        setPlayfieldOutlineHidden(Runner.Attempt.Settings.NoPlayfieldOutline);
 
         Runner.HitResultChanged += onHitResultChanged;
+    }
+
+    public static void SetPlayfieldOutlineHidden(bool hidden)
+    {
+        if (Game.Instance?.Runner?.Grid is Grid grid)
+        {
+            grid.setPlayfieldOutlineHidden(hidden);
+        }
+    }
+
+    private void setPlayfieldOutlineHidden(bool hidden)
+    {
+        playfieldMesh ??= Mesh;
+        Mesh = hidden ? null : playfieldMesh;
     }
 
     private void onHitResultChanged(int noteIndex, HitResult result)

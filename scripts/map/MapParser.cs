@@ -745,6 +745,7 @@ public partial class MapParser : Node
                 (string)artistPlatform ?? ""
             )
             {
+                Collection = metadata.TryGetValue("Collection", out Variant collection) ? (string)collection : "",
                 MetadataObjectHash = Convert.ToHexStringLower(hash),
                 LastModifiedMetadata = metadataModified.ToString("O", CultureInfo.InvariantCulture),
                 LastModifiedNotes = objectsModified.ToString("O", CultureInfo.InvariantCulture),

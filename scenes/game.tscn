@@ -43,6 +43,7 @@
 [ext_resource type="Script" uid="uid://c8d872aoiqglo" path="res://scripts/PlayerInputController.cs" id="37_02fa5"]
 [ext_resource type="Script" uid="uid://dlxxg2h4cl5hj" path="res://scripts/game/ui/PauseMenu.cs" id="38_8ool0"]
 [ext_resource type="Script" uid="uid://c24b7vefbxvbh" path="res://scripts/game/ui/PlaytestOverlay.cs" id="40_m4url"]
+[ext_resource type="Script" path="res://scripts/game/CinematicPostProcess.cs" id="41_cinematic"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_a6jk1"]
 resource_name = "Material"
@@ -280,6 +281,18 @@ PlayerInputController = NodePath("PlayerInputController")
 CursorManager = NodePath("CursorManager")
 UseGameSpace = true
 AddSpaceAsChild = true
+
+[node name="CinematicPostProcessLayer" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="CinematicPostProcess" type="ColorRect" parent="CinematicPostProcessLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("41_cinematic")
 
 [node name="CursorManager" type="Node" parent="." unique_id=862696440 node_paths=PackedStringArray("runner", "playerInputController", "replayManager", "cursorMesh", "camera")]
 script = ExtResource("2_nepv3")

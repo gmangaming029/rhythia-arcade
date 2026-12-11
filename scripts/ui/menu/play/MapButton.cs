@@ -52,6 +52,7 @@ public partial class MapButton : Control, ISkinnable
     public TextureRect Favorited;
     public Button Button;
     public ShaderMaterial OutlineShader;
+    public MapCollection CollectionEntry;
 
     private float targetOutlineFill = 0;
 
@@ -134,6 +135,7 @@ public partial class MapButton : Control, ISkinnable
     public virtual void UpdateInfo(Map map, bool selected = false)
     {
         Map = map;
+        CollectionEntry = null;
         Name = map.Name;
 
         Title.Text = map.PrettyTitle;
@@ -146,6 +148,21 @@ public partial class MapButton : Control, ISkinnable
             Select();
             UpdateOutline(1f, 0f);
         }
+    }
+
+    public virtual void UpdateCollectionInfo(MapCollection collection)
+    {
+        Map = null;
+        CollectionEntry = collection;
+        Name = $"collection-{collection.Id}";
+        Title.Text = collection.Name;
+        Favorited.Visible = false;
+        Cover.Texture = collection.Cover;
+        OutlineShader.SetShaderParameter("light_color", collection.OutlineColor);
+        OutlineShader.SetShaderParameter(
+            "outline_color",
+            new Vector3(collection.OutlineColor.R, collection.OutlineColor.G, collection.OutlineColor.B)
+        );
     }
 
     public void UpdateOutline(float targetFill, float fill = -1)

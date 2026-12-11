@@ -2,7 +2,7 @@
 
 public class Discord
 {
-    private static string appId = "1231699688340590722";
+    private static string appId = "1579263990608171089";
     public static DiscordRpcClient Client { get; private set; }
 
     static Discord()

@@ -85,6 +85,13 @@ public partial class MapList : Panel, ISkinnable
     private TextureRect scrollBarBackgroundTop;
     private TextureRect scrollBarBackgroundMiddle;
     private TextureRect scrollBarBackgroundBottom;
+    private VBoxContainer collectionPanel;
+    private HBoxContainer collectionHeader;
+    private Button collectionBackButton;
+    private Label collectionTitle;
+    private ScrollContainer collectionScroll;
+    private GridContainer collectionGrid;
+    private ColorRect collectionDivider;
 
     private readonly PackedScene mapButtonContainerTemplate = ResourceLoader.Load<PackedScene>("res://prefabs/map_button_container.tscn");
     private readonly PackedScene mapButtonWideTemplate = ResourceLoader.Load<PackedScene>("res://prefabs/map_button_wide.tscn");
@@ -102,6 +109,8 @@ public partial class MapList : Panel, ISkinnable
     private int buttonsPerContainer = 1;
     private Vector2 lastMousePos = Vector2.Zero;
     private float dragDistance = 0;
+    private MapCollection selectedCollection;
+    private float collectionSectionHeight;
 
     public override void _Ready()
     {
@@ -119,6 +128,7 @@ public partial class MapList : Panel, ISkinnable
         scrollBarBackgroundMiddle = scrollBarBackground.GetNode<TextureRect>("Middle");
         scrollBarBackgroundBottom = scrollBarBackground.GetNode<TextureRect>("Bottom");
 
+        createCollectionPanel();
         Sorting.ValueChanged += (_, _) => Sort();
         Ascending.ValueChanged += (_, _) => Sort();
 
@@ -126,7 +136,11 @@ public partial class MapList : Panel, ISkinnable
         {
             toggleSelectionCursor(false);
         };
-        Resized += clear;
+        Resized += () =>
+        {
+            refreshCollectionSection();
+            clear();
+        };
         SkinManager.Instance.Loaded += UpdateSkin;
         MapParser.Instance.MapsImportFinished += maps =>
         {
@@ -137,9 +151,9 @@ public partial class MapList : Panel, ISkinnable
                 Select(maps[0]);
             }
         };
-        MapManager.MapsInitialized += _ => UpdateMaps();
+        MapManager.MapsInitialized += _ => Callable.From(UpdateMaps).CallDeferred();
 
-        MapManager.MapUpdated += map => UpdateMaps();
+        MapManager.MapUpdated += map => Callable.From(UpdateMaps).CallDeferred();
 
         MapManager.MapDeleted += map =>
         {
@@ -161,15 +175,17 @@ public partial class MapList : Panel, ISkinnable
                 .CallDeferred();
         };
 
-        Task.Run(() => UpdateMaps());
+        Callable.From(UpdateMaps).CallDeferred();
 
         UpdateLayout(Layout);
+        refreshCollectionSection();
         UpdateSkin();
     }
 
     public override void _Process(double delta)
     {
-        buttonsPerContainer = Layout == ListLayout.List ? 1 : (int)(Size.X / (buttonMinSize + Spacing));
+        buttonsPerContainer = Layout == ListLayout.List ? 1 : Math.Max(1, (int)(Size.X / (buttonMinSize + Spacing)));
+        float viewportHeight = mask.Size.Y;
 
         float scrollElasticOffset = 0;
 
@@ -178,8 +194,10 @@ public partial class MapList : Panel, ISkinnable
             scrollElasticOffset = (float)(ScrollMomentum * ScrollElasticity);
         }
 
-        ScrollLength =
-            Math.Max(0, Maps.Count / buttonsPerContainer * (buttonMinSize + Spacing) - Spacing - Size.Y) + buttonHoverSize + buttonSelectSize;
+        double mapContentHeight = Maps.Count > 0
+            ? Math.Ceiling(Maps.Count / (double)buttonsPerContainer) * (buttonMinSize + Spacing) - Spacing
+            : 0;
+        ScrollLength = Math.Max(0, collectionSectionHeight + mapContentHeight - viewportHeight) + buttonHoverSize + buttonSelectSize;
         ScrollMomentum = Mathf.Lerp(ScrollMomentum, 0.0, Math.Min(1, ScrollFriction * delta));
 
         if (Layout == ListLayout.Grid)
@@ -202,8 +220,8 @@ public partial class MapList : Panel, ISkinnable
         if (MouseScroll)
         {
             float t = Mathf.InverseLerp(
-                Position.Y + scrollBarMain.Size.Y / 2,
-                Position.Y + Size.Y - scrollBarMain.Size.Y / 2,
+                scrollBarMain.GlobalPosition.Y + scrollBarMain.Size.Y / 2,
+                scrollBarMain.GlobalPosition.Y + scrollBarMain.Size.Y - scrollBarMain.Size.Y / 2,
                 GetViewport().GetMousePosition().Y
             );
             TargetScroll = Mathf.Lerp(TargetScroll, ScrollLength * Math.Clamp(t, 0, 1), Math.Min(1, 24 * delta));
@@ -214,9 +232,11 @@ public partial class MapList : Panel, ISkinnable
         }
 
         Scroll = Mathf.Lerp(Scroll, TargetScroll, Math.Min(1, 12 * delta));
+        collectionPanel.OffsetTop = -(float)Scroll;
+        collectionPanel.OffsetBottom = collectionSectionHeight - (float)Scroll;
 
-        scrollBarMain.AnchorTop = (float)Math.Max(0, (TargetScroll - scrollElasticOffset) / (ScrollLength + Size.Y));
-        scrollBarMain.AnchorBottom = (float)Math.Min(1, scrollBarMain.AnchorTop + Size.Y / (ScrollLength + Size.Y));
+        scrollBarMain.AnchorTop = (float)Math.Max(0, (TargetScroll - scrollElasticOffset) / (ScrollLength + viewportHeight));
+        scrollBarMain.AnchorBottom = (float)Math.Min(1, scrollBarMain.AnchorTop + viewportHeight / (ScrollLength + viewportHeight));
 
         HBoxContainer lastContainer = null;
         List<HBoxContainer> drawnContainers = [];
@@ -229,9 +249,9 @@ public partial class MapList : Panel, ISkinnable
         {
             int containerIndex = i / buttonsPerContainer;
             Map map = Maps[i];
-            float top = containerIndex * (buttonMinSize + Spacing) - (float)Scroll;
+            float top = collectionSectionHeight + containerIndex * (buttonMinSize + Spacing) - (float)Scroll;
             float bottom = top + buttonMinSize;
-            bool display = top < Size.Y && bottom > 0;
+            bool display = top < viewportHeight && bottom > 0;
             MapButton button = mapButtons.TryGetValue(map.Name, out MapButton value) ? value : null;
 
             // Cache/ignore if outside map list
@@ -323,7 +343,11 @@ public partial class MapList : Panel, ISkinnable
         {
             selectionCursorPos = new(
                 DisplaySelectionCursor ? hoveredButton.Holder.Position.X - 60 : -80,
-                Math.Clamp(hoveredButton.Container.Position.Y + hoveredButton.Size.Y / 2 - selectionCursor.Size.Y / 2, 0, Size.Y)
+                Math.Clamp(
+                    mask.Position.Y + hoveredButton.Container.Position.Y + hoveredButton.Size.Y / 2 - selectionCursor.Size.Y / 2,
+                    mask.Position.Y,
+                    mask.Position.Y + viewportHeight
+                )
             );
         }
 
@@ -337,7 +361,11 @@ public partial class MapList : Panel, ISkinnable
 
             float sizeOffset = containerSizeOffsets[i];
             float indexOffset = index * (buttonMinSize + Spacing);
-            float top = indexOffset - (float)Scroll + (buttonMinSize + buttonHoverSize + buttonSelectSize) / 2;
+            float top =
+                collectionSectionHeight
+                + indexOffset
+                - (float)Scroll
+                + (buttonMinSize + buttonHoverSize + buttonSelectSize) / 2;
 
             downOffset -= sizeOffset;
             top += (upOffset - downOffset) / 2;
@@ -351,7 +379,9 @@ public partial class MapList : Panel, ISkinnable
 
             foreach (MapButton button in container.GetChildren().Cast<MapButton>())
             {
-                button.LightPosition = DisplaySelectionCursor ? selectionCursor.GlobalPosition : new(-10000, Size.Y / 2);
+                button.LightPosition = DisplaySelectionCursor
+                    ? selectionCursor.GlobalPosition
+                    : new(-10000, mask.Position.Y + viewportHeight / 2);
             }
         }
     }
@@ -442,7 +472,10 @@ public partial class MapList : Panel, ISkinnable
     public void Focus(Map map)
     {
         TargetScroll =
-            Maps.FindIndex(otherMap => otherMap.Name == map.Name) / buttonsPerContainer * (buttonMinSize + Spacing) + buttonMinSize / 2 - Size.Y / 2;
+            collectionSectionHeight
+            + Maps.FindIndex(otherMap => otherMap.Name == map.Name) / buttonsPerContainer * (buttonMinSize + Spacing)
+            + buttonMinSize / 2
+            - mask.Size.Y / 2;
 
         if (SceneManager.Scene is MainMenu mainMenu)
         {
@@ -502,7 +535,8 @@ public partial class MapList : Panel, ISkinnable
         List<Map> queried =
         [
             .. MapManager.Maps.Where(x =>
-                x.PrettyTitle.Contains(SearchQuery, StringComparison.CurrentCultureIgnoreCase)
+                (selectedCollection == null || x.Collection == selectedCollection.Id)
+                && x.PrettyTitle.Contains(SearchQuery, StringComparison.CurrentCultureIgnoreCase)
                 && x.PrettyMappers.Contains(AuthorQuery, StringComparison.CurrentCultureIgnoreCase)
             ),
         ];
@@ -519,6 +553,7 @@ public partial class MapList : Panel, ISkinnable
         }
 
         Sort();
+        refreshCollectionSection();
         clear();
     }
 
@@ -535,6 +570,7 @@ public partial class MapList : Panel, ISkinnable
         buttonHoverSize = layout == ListLayout.List ? WideButtonHoveredSize : SquareButtonHoveredSize;
         buttonSelectSize = layout == ListLayout.List ? WideButtonSelectedSize : SquareButtonSelectedSize;
 
+        refreshCollectionSection();
         clear();
     }
 
@@ -569,14 +605,18 @@ public partial class MapList : Panel, ISkinnable
                 }
             }
 
-            if (button.Map.Name != selectedMapID)
+            if (button.Map != null && button.Map.Name != selectedMapID)
             {
                 button.UpdateOutline(hovered ? 0.5f : 0);
             }
         };
         button.Pressed += () =>
         {
-            if (dragDistance < 500 && Select(button.Map))
+            if (button.CollectionEntry != null)
+            {
+                openCollection(button.CollectionEntry);
+            }
+            else if (button.Map != null && dragDistance < 500 && Select(button.Map))
             {
                 button.Select();
                 button.UpdateOutline(1.0f);
@@ -584,6 +624,158 @@ public partial class MapList : Panel, ISkinnable
         };
 
         return button;
+    }
+
+    private void createCollectionPanel()
+    {
+        collectionPanel = new VBoxContainer
+        {
+            Name = "CollectionPanel",
+            AnchorRight = 1,
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            OffsetRight = -12,
+            Theme = Theme,
+            ZIndex = 2,
+        };
+        mask.AddChild(collectionPanel);
+
+        collectionHeader = new HBoxContainer
+        {
+            CustomMinimumSize = new Vector2(0, 36),
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
+        collectionBackButton = new Button
+        {
+            Text = "‹ Collections",
+            CustomMinimumSize = new Vector2(120, 0),
+            FocusMode = Control.FocusModeEnum.None,
+            Theme = Theme,
+        };
+        collectionBackButton.Pressed += closeCollection;
+        collectionTitle = new Label
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            Theme = Theme,
+        };
+        collectionHeader.AddChild(collectionBackButton);
+        collectionHeader.AddChild(collectionTitle);
+        collectionPanel.AddChild(collectionHeader);
+
+        collectionScroll = new ScrollContainer
+        {
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.Fill,
+        };
+        collectionGrid = new GridContainer
+        {
+            SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+        };
+        collectionScroll.AddChild(collectionGrid);
+        collectionPanel.AddChild(collectionScroll);
+
+        collectionDivider = new ColorRect
+        {
+            Color = new Color(1, 1, 1, 0.25f),
+            CustomMinimumSize = new Vector2(0, 1),
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+        };
+        collectionPanel.AddChild(collectionDivider);
+    }
+
+    private void refreshCollectionSection()
+    {
+        if (collectionPanel == null || !IsInstanceValid(collectionPanel))
+        {
+            return;
+        }
+
+        if (selectedCollection != null)
+        {
+            selectedCollection = OstCollectionManager.Find(selectedCollection.Id);
+        }
+
+        IReadOnlyList<MapCollection> collections = OstCollectionManager.Collections;
+        bool showCollectionList = selectedCollection == null && collections.Count > 0;
+        bool showFolderHeader = selectedCollection != null;
+        if (!showCollectionList && !showFolderHeader)
+        {
+            collectionPanel.Visible = false;
+            collectionSectionHeight = 0;
+            return;
+        }
+
+        collectionPanel.Visible = true;
+        collectionHeader.Visible = showCollectionList || showFolderHeader;
+        collectionBackButton.Visible = showFolderHeader;
+        collectionTitle.Text = showFolderHeader
+            ? $"{selectedCollection.Name} — {selectedCollection.Creator}"
+            : "Collections";
+        collectionScroll.Visible = showCollectionList;
+
+        foreach (Node child in collectionGrid.GetChildren())
+        {
+            collectionGrid.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        float sectionHeight;
+        if (showCollectionList)
+        {
+            int columns = Layout == ListLayout.List ? 1 : Math.Max(1, (int)((Size.X - 12) / (buttonMinSize + Spacing)));
+            collectionGrid.Columns = columns;
+            int rows = (int)Math.Ceiling(collections.Count / (double)columns);
+            float rowHeight = buttonMinSize + Spacing;
+            float contentHeight = Math.Max(0, rows * rowHeight - Spacing);
+            collectionScroll.CustomMinimumSize = new Vector2(0, contentHeight);
+            collectionGrid.CustomMinimumSize = new Vector2(0, contentHeight);
+
+            foreach (MapCollection collection in collections)
+            {
+                MapButton button = Layout == ListLayout.List
+                    ? mapButtonWideTemplate.Instantiate<MapButtonWide>()
+                    : mapButtonSquareTemplate.Instantiate<MapButtonSquare>();
+                button.MinimumSize = buttonMinSize;
+                button.HoveredSizeOffset = buttonHoverSize;
+                button.SelectedSizeOffset = buttonSelectSize;
+                collectionGrid.AddChild(button);
+                button.UpdateCollectionInfo(collection);
+                button.MouseHovered += hovered => button.UpdateOutline(hovered ? 0.5f : 0);
+                button.Pressed += () => openCollection(collection);
+            }
+
+            sectionHeight = collectionHeader.CustomMinimumSize.Y + contentHeight + Spacing + collectionDivider.CustomMinimumSize.Y + 8;
+        }
+        else
+        {
+            collectionGrid.CustomMinimumSize = Vector2.Zero;
+            collectionScroll.CustomMinimumSize = Vector2.Zero;
+            sectionHeight = collectionHeader.CustomMinimumSize.Y + Spacing + collectionDivider.CustomMinimumSize.Y + 8;
+        }
+
+        collectionPanel.CustomMinimumSize = new Vector2(0, sectionHeight);
+        collectionPanel.OffsetBottom = sectionHeight;
+        collectionSectionHeight = sectionHeight;
+    }
+
+    private void openCollection(MapCollection collection)
+    {
+        selectedCollection = collection;
+        Scroll = 0;
+        TargetScroll = 0;
+        refreshCollectionSection();
+        UpdateMaps();
+    }
+
+    private void closeCollection()
+    {
+        selectedCollection = null;
+        Scroll = 0;
+        TargetScroll = 0;
+        refreshCollectionSection();
+        UpdateMaps();
     }
 
     private void toggleSelectionCursor(bool display)

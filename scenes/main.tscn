@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" uid="uid://3e1tjlr4m0wt" path="res://user/skins/default/game/cursor.png" id="8_85g3d"]
 [ext_resource type="Script" uid="uid://carutkgoqpr4e" path="res://scripts/ui/MenuCursor.cs" id="9_choun"]
 [ext_resource type="Script" uid="uid://bmq7ajx48l7ng" path="res://scripts/ui/FPSCounter.cs" id="10_choun"]
+[ext_resource type="Script" path="res://scripts/ui/SettingsGameplayPreview.cs" id="11_settings_preview"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_1q06g"]
 bg_color = Color(0, 0, 0, 0.8784314)
@@ -54,6 +55,49 @@ draw_center = false
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_y08lf"]
 content_margin_left = 8.0
 bg_color = Color(0.076273, 0.0667037, 0.100363, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_setting_card"]
+bg_color = Color(0, 0, 0, 0.8784314)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_setting_card_outline"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_settings_preview"]
+bg_color = Color(0.025, 0.02, 0.045, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.35, 0.09, 0.24, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_setting_category"]
+shader = ExtResource("7_eb6dy")
+shader_parameter/outline_color = Color(0.05, 0.05, 0.05, 1)
+shader_parameter/outline_opacity = 1.0
+shader_parameter/light_color = Color(0.79, 0, 0.27, 1)
+shader_parameter/cursor_light_color = Color(1, 1, 1, 0.1254902)
+shader_parameter/fill = 0.0
+shader_parameter/glow_radius = 350.0
+shader_parameter/glow_exponent = 2.0
+shader_parameter/light_position = Vector2(-10000, 0)
+shader_parameter/cursor_position = Vector2(0, 0)
 
 [sub_resource type="Theme" id="Theme_jhjkh"]
 Button/fonts/font = ExtResource("5_choun")
@@ -159,24 +203,24 @@ button_mask = 3
 [node name="Holder" type="Panel" parent="Settings" unique_id=622538118]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.25
-anchor_top = 0.25
-anchor_right = 0.75
-anchor_bottom = 0.75
+anchor_right = 0.5
+anchor_bottom = 1.0
 theme = ExtResource("3_tipki")
 theme_override_styles/panel = SubResource("StyleBoxFlat_1q06g")
 
 [node name="Dim" type="Panel" parent="Settings/Holder" unique_id=289656473]
+visible = false
 layout_mode = 1
 anchors_preset = -1
-anchor_right = 0.2
 anchor_bottom = 1.0
 offset_top = 40.0
+offset_right = 136.0
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_choun")
 
 [node name="Separator1" type="ColorRect" parent="Settings/Holder/Dim" unique_id=1127923845]
+visible = false
 layout_mode = 1
 anchors_preset = 11
 anchor_left = 1.0
@@ -190,10 +234,9 @@ color = Color(0.050980393, 0.050980393, 0.050980393, 1)
 [node name="Categories" type="Panel" parent="Settings/Holder" unique_id=1823496670]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.2
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 8.00001
+offset_left = 8.0
 offset_top = 48.0
 offset_right = -8.0
 offset_bottom = -8.0
@@ -330,33 +373,84 @@ text = "Button"
 [node name="Sidebar" type="ScrollContainer" parent="Settings/Holder" unique_id=1655790017]
 layout_mode = 1
 anchors_preset = -1
-anchor_right = 0.2
+anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 40.0
+offset_left = 8.0
+offset_top = 48.0
+offset_right = -8.0
+offset_bottom = -8.0
 
-[node name="Container" type="VBoxContainer" parent="Settings/Holder/Sidebar" unique_id=1758929223]
-layout_mode = 2
+[node name="Center" type="CenterContainer" parent="Settings/Holder/Sidebar"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme = ExtResource("3_tipki")
-theme_override_constants/separation = 0
 
-[node name="SidebarCategoryTemplate" type="ColorRect" parent="Settings/Holder/Sidebar/Container" unique_id=1607495318]
+[node name="Container" type="GridContainer" parent="Settings/Holder/Sidebar/Center" unique_id=1758929223]
+layout_mode = 2
+columns = 2
+theme = ExtResource("3_tipki")
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 16
+
+[node name="SidebarCategoryTemplate" type="ColorRect" parent="Settings/Holder/Sidebar/Center/Container" unique_id=1607495318]
 visible = false
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(160, 160)
 layout_mode = 2
 color = Color(1, 1, 1, 0)
 
-[node name="Button" type="Button" parent="Settings/Holder/Sidebar/Container/SidebarCategoryTemplate" unique_id=364283597]
+[node name="Holder" type="Panel" parent="Settings/Holder/Sidebar/Center/Container/SidebarCategoryTemplate"]
 layout_mode = 1
 anchors_preset = -1
-anchor_right = 1.0
-offset_bottom = 50.0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -70.0
+offset_top = -70.0
+offset_right = 70.0
+offset_bottom = 70.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_setting_card")
+
+[node name="Outline" type="Panel" parent="Settings/Holder/Sidebar/Center/Container/SidebarCategoryTemplate"]
+material = SubResource("ShaderMaterial_setting_category")
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -70.0
+offset_top = -70.0
+offset_right = 70.0
+offset_bottom = 70.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_setting_card_outline")
+
+[node name="Button" type="Button" parent="Settings/Holder/Sidebar/Center/Container/SidebarCategoryTemplate" unique_id=364283597]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -70.0
+offset_top = -70.0
+offset_right = 70.0
+offset_bottom = 70.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme = SubResource("Theme_jhjkh")
-text = "CATEGORY"
-alignment = 0
+theme_override_constants/icon_max_width = 96
+icon_alignment = 1
+text = ""
+alignment = 1
+flat = true
 
 [node name="Header" type="Panel" parent="Settings/Holder" unique_id=418766057]
 layout_mode = 1
@@ -369,9 +463,9 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_ya4ey")
 [node name="Title" type="Label" parent="Settings/Holder/Header" unique_id=640204085]
 layout_mode = 1
 anchors_preset = -1
+anchor_left = 0.16
 anchor_right = 0.6
 anchor_bottom = 1.0
-offset_left = 8.0
 offset_top = 2.0
 offset_right = -8.0
 grow_horizontal = 2
@@ -380,6 +474,19 @@ theme = ExtResource("3_tipki")
 text = "SETTINGS"
 label_settings = SubResource("LabelSettings_osuri")
 vertical_alignment = 1
+
+[node name="Back" type="Button" parent="Settings/Holder/Header"]
+visible = false
+layout_mode = 1
+anchors_preset = -1
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 96.0
+offset_bottom = -8.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme = ExtResource("3_tipki")
+text = "BACK"
 
 [node name="Profiles" type="OptionButton" parent="Settings/Holder/Header" unique_id=716644348]
 layout_mode = 1
@@ -448,6 +555,38 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_popqt")
+
+[node name="GameplayPreview" type="Panel" parent="Settings"]
+z_index = 2
+anchors_preset = -1
+anchor_left = 0.58
+anchor_top = 0.5
+anchor_right = 0.98
+anchor_bottom = 0.5
+offset_top = -200.0
+offset_bottom = 200.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_settings_preview")
+script = ExtResource("11_settings_preview")
+
+[node name="ViewportContainer" type="SubViewportContainer" parent="Settings/GameplayPreview"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 46.0
+offset_right = -12.0
+offset_bottom = -80.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+
+[node name="Viewport" type="SubViewport" parent="Settings/GameplayPreview/ViewportContainer"]
+own_world_3d = true
+handle_input_locally = false
+size = Vector2i(640, 360)
+render_target_update_mode = 4
 
 [node name="ImportNightlyDialog" type="FileDialog" parent="Settings" unique_id=1831752407]
 title = "Open a File"

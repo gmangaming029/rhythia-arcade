@@ -9,7 +9,7 @@ public class Releases
 {
     public static Version GetCurrentVersion => Version.Parse((string)ProjectSettings.GetSetting("application/config/version"));
 
-    public static readonly UpdatumManager MANAGER = new("Rhythia", "Client", currentVersion: GetCurrentVersion)
+    public static readonly UpdatumManager MANAGER = new("gmangaming029", "rhythia-arcade", currentVersion: GetCurrentVersion)
     {
         AssetRegexPattern = $"{OS.GetName()}",
     };

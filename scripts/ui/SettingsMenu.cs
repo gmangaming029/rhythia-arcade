@@ -13,11 +13,16 @@ public partial class SettingsMenu : ColorRect
 
     private Dictionary<string, Panel> settingPanels = [];
     private Button hideButton;
+    private Button backButton;
     private Panel holder;
     private Panel header;
     private OptionButton profilesButton;
-    private VBoxContainer sidebar;
+    private Label settingsTitle;
+    private ScrollContainer categoryMenu;
+    private GridContainer sidebar;
     private Panel categories;
+    private Dictionary<SettingsSection, Button> categoryButtons = [];
+    private Dictionary<SettingsSection, ShaderMaterial> categoryOutlines = [];
 
     private ColorRect sidebarCategoryTemplate;
     private ScrollContainer categoryTemplate;
@@ -37,12 +42,16 @@ public partial class SettingsMenu : ColorRect
         hideButton = GetNode<Button>("Hide");
         holder = GetNode<Panel>("Holder");
         header = holder.GetNode<Panel>("Header");
+        backButton = header.GetNode<Button>("Back");
         profilesButton = header.GetNode<OptionButton>("Profiles");
-        sidebar = holder.GetNode("Sidebar").GetNode<VBoxContainer>("Container");
+        settingsTitle = header.GetNode<Label>("Title");
+        categoryMenu = holder.GetNode<ScrollContainer>("Sidebar");
+        sidebar = holder.GetNode<GridContainer>("Sidebar/Center/Container");
         categories = holder.GetNode<Panel>("Categories");
 
         sidebarCategoryTemplate = sidebar.GetNode<ColorRect>("SidebarCategoryTemplate");
         categoryTemplate = categories.GetNode<ScrollContainer>("CategoryTemplate");
+        backButton.Pressed += ShowCategoryMenu;
 
         Modulate = Color.Color8(255, 255, 255, 0);
 
@@ -115,26 +124,27 @@ public partial class SettingsMenu : ColorRect
 
             ScrollContainer category = categoryTemplate.Duplicate() as ScrollContainer;
             category.Name = sectionName;
+            category.Visible = false;
 
             categories.AddChild(category);
 
             ColorRect sidebarCategory = sidebarCategoryTemplate.Duplicate() as ColorRect;
             Button sidebarButton = sidebarCategory.GetNode<Button>("Button");
+            Panel categoryOutline = sidebarCategory.GetNode<Panel>("Outline");
+            ShaderMaterial outlineMaterial = (ShaderMaterial)categoryOutline.Material.Duplicate();
+            categoryOutline.Material = outlineMaterial;
 
             sidebarCategory.Name = sectionName;
             sidebarCategory.Visible = true;
-            sidebarButton.Text = sectionName.ToUpper();
+            sidebarButton.TooltipText = sectionName;
+            categoryButtons[section.Key] = sidebarButton;
+            categoryOutlines[section.Key] = outlineMaterial;
             sidebarButton.Pressed += () =>
             {
                 SelectCategory(category);
             };
 
             sidebar.AddChild(sidebarCategory);
-
-            if (selectedCategory == null)
-            {
-                SelectCategory(category);
-            }
 
             VBoxContainer container = category.GetNode<VBoxContainer>("Container");
 
@@ -210,6 +220,9 @@ public partial class SettingsMenu : ColorRect
 
         addHudLayoutButton();
 
+        SkinManager.Instance.Loaded += UpdateCategoryIcons;
+        UpdateCategoryIcons();
+
         Logger.Log($"SETTINGS MENU: {(Time.GetTicksUsec() - start) / 1000}ms");
 
         HideMenu();
@@ -236,11 +249,32 @@ public partial class SettingsMenu : ColorRect
                 case Key.Escape:
                     if (Shown)
                     {
-                        ShowMenu(false);
+                        if (selectedCategory != null)
+                        {
+                            ShowCategoryMenu();
+                        }
+                        else
+                        {
+                            ShowMenu(false);
+                        }
                         GetViewport().SetInputAsHandled();
                     }
                     break;
             }
+        }
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!Shown || !categoryMenu.Visible)
+        {
+            return;
+        }
+
+        Vector2 cursorPosition = GetViewport().GetMousePosition();
+        foreach (ShaderMaterial outline in categoryOutlines.Values)
+        {
+            outline.SetShaderParameter("cursor_position", cursorPosition);
         }
     }
 
@@ -259,14 +293,15 @@ public partial class SettingsMenu : ColorRect
         if (Shown)
         {
             Visible = true;
-            holder.OffsetTop = 25;
-            holder.OffsetBottom = 25;
+            holder.OffsetLeft = -(int)holder.Size.X;
+            holder.OffsetRight = -(int)holder.Size.X;
         }
 
+        int hiddenOffset = -(int)holder.Size.X;
         Tween tween = CreateTween().SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out).SetParallel();
         tween.TweenProperty(this, "modulate", Color.Color8(255, 255, 255, (byte)(Shown ? 255 : 0b0)), 0.25);
-        tween.TweenProperty(holder, "offset_top", Shown ? 0 : 25, 0.25);
-        tween.TweenProperty(holder, "offset_bottom", Shown ? 0 : 25, 0.25);
+        tween.TweenProperty(holder, "offset_left", Shown ? 0 : hiddenOffset, 0.25);
+        tween.TweenProperty(holder, "offset_right", Shown ? 0 : hiddenOffset, 0.25);
         tween
             .Chain()
             .TweenCallback(
@@ -291,9 +326,43 @@ public partial class SettingsMenu : ColorRect
         }
 
         selectedCategory = category;
-
         selectedCategory.Visible = true;
         sidebar.GetNode<ColorRect>(new(selectedCategory.Name)).Color = Color.Color8(255, 255, 255, 8);
+        categoryMenu.Visible = false;
+        backButton.Visible = true;
+        settingsTitle.Text = selectedCategory.Name.ToString().ToUpperInvariant();
+    }
+
+    private void ShowCategoryMenu()
+    {
+        if (selectedCategory != null)
+        {
+            sidebar.GetNode<ColorRect>(new(selectedCategory.Name)).Color = Color.Color8(255, 255, 255, 0);
+            selectedCategory.Visible = false;
+            selectedCategory = null;
+        }
+
+        categoryMenu.Visible = true;
+        backButton.Visible = false;
+        settingsTitle.Text = "SETTINGS";
+    }
+
+    private void UpdateCategoryIcons(SkinProfile skin = null)
+    {
+        skin ??= SkinManager.Instance.Skin;
+
+        foreach (KeyValuePair<SettingsSection, Button> category in categoryButtons)
+        {
+            category.Value.Icon = category.Key switch
+            {
+                SettingsSection.Gameplay => skin.SettingsGameplayIcon,
+                SettingsSection.Visual => skin.SettingsVisualIcon,
+                SettingsSection.Audio => skin.SettingsAudioIcon,
+                SettingsSection.Video => skin.SettingsVideoIcon,
+                SettingsSection.Other => skin.SettingsOtherIcon,
+                _ => null,
+            };
+        }
     }
 
     private void addHudLayoutButton()

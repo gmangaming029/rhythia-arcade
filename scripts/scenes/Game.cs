@@ -35,6 +35,7 @@ public partial class Game : BaseScene
         base._Ready();
 
         Instance = this;
+        CinematicPostProcess.Refresh();
 
         ReplayManager ??= GetNode<ReplayManager>("ReplayManager");
         CursorManager ??= GetNode<CursorManager>("CursorManager");

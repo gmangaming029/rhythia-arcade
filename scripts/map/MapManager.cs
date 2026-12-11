@@ -22,6 +22,10 @@ public partial class MapManager : Node
     public override void _Ready()
     {
         MapCache.Initialize();
+    }
+
+    public static void LoadMaps()
+    {
         Task.Run(() =>
         {
             MapCache.Load(true);

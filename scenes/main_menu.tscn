@@ -555,7 +555,7 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_vanrq")
 text = "RELEASE NOTES"
 alignment = 0
 script = ExtResource("8_akqfu")
-Link = "https://github.com/Rhythia/Client/releases/tag/{0}"
+Link = "https://github.com/gmangaming029/rhythia-arcade/releases/tag/{0}"
 
 [node name="MarginContainer5" type="MarginContainer" parent="Menus/Home/Buttons" unique_id=2078578335]
 layout_mode = 2
@@ -1986,7 +1986,7 @@ grow_vertical = 2
 mouse_filter = 1
 flat = true
 script = ExtResource("44_ybca7")
-Link = "https://github.com/Rhythia"
+Link = "https://github.com/gmangaming029/rhythia-arcade"
 
 [node name="Discord" type="TextureButton" parent="TopBar/LinkButtons" unique_id=36147158]
 layout_mode = 2

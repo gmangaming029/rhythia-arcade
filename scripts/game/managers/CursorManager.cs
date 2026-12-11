@@ -25,6 +25,7 @@ public partial class CursorManager : Node
     private SettingsProfile settings;
     private float sensitivity;
     private List<MeshInstance3D> cursors;
+    private List<Sprite2D> cursorOverlays;
     private Transform3D defaultCameraTransform = Transform3D.Identity;
 
     [Signal]
@@ -37,6 +38,23 @@ public partial class CursorManager : Node
         cursorMesh ??= GetNode<MeshInstance3D>("Cursor");
         playerInputController ??= GetNode<PlayerInputController>("/PlayerInputController");
         replayManager ??= GetNode<ReplayManager>("ReplayManager");
+
+        var overlayLayer = new CanvasLayer { Name = "CursorOverlay", Layer = 127 };
+        AddChild(overlayLayer);
+        cursorOverlays = new List<Sprite2D>(cursors.Count);
+        for (int i = 0; i < cursors.Count; i++)
+        {
+            cursors[i].Visible = false;
+            var overlay = new Sprite2D
+            {
+                Name = $"CursorOverlay{i}",
+                Centered = true,
+                ZIndex = 4096,
+                Visible = false,
+            };
+            overlayLayer.AddChild(overlay);
+            cursorOverlays.Add(overlay);
+        }
     }
 
     public override void _EnterTree()
@@ -77,10 +95,69 @@ public partial class CursorManager : Node
 
     public override void _Process(double delta)
     {
+        updateCursorOverlays();
+
         if (!runner.Playing)
             return;
 
         updateCursorRotation(delta);
+    }
+
+    private void updateCursorOverlays()
+    {
+        for (int i = 0; i < cursors.Count; i++)
+        {
+            MeshInstance3D cursor = cursors[i];
+            Sprite2D overlay = cursorOverlays[i];
+            if (!runner.Playing || !IsInstanceValid(cursor) || cursor.Transparency >= 1)
+            {
+                overlay.Visible = false;
+                continue;
+            }
+
+            if (
+                cursor.GetActiveMaterial(0) is not StandardMaterial3D material
+                || material.AlbedoTexture == null
+                || cursor.Mesh is not QuadMesh quad
+            )
+            {
+                overlay.Visible = false;
+                continue;
+            }
+
+            Vector3 cursorInCameraSpace = camera.ToLocal(cursor.GlobalPosition);
+            if (cursorInCameraSpace.Z >= 0)
+            {
+                overlay.Visible = false;
+                continue;
+            }
+
+            Vector2 center = camera.UnprojectPosition(cursor.GlobalPosition);
+            Vector2 right = camera
+                .UnprojectPosition(cursor.GlobalPosition + cursor.GlobalBasis.X * (quad.Size.X / 2))
+                - center;
+            Vector2 up = camera
+                .UnprojectPosition(cursor.GlobalPosition + cursor.GlobalBasis.Y * (quad.Size.Y / 2))
+                - center;
+            Vector2 textureSize = material.AlbedoTexture.GetSize();
+            if (textureSize.X <= 0 || textureSize.Y <= 0)
+            {
+                overlay.Visible = false;
+                continue;
+            }
+
+            overlay.Texture = material.AlbedoTexture;
+            overlay.Position = center;
+            overlay.Rotation = right.Angle();
+            overlay.Scale = new Vector2(right.Length() * 2 / textureSize.X, up.Length() * 2 / textureSize.Y);
+            overlay.Modulate = new Color(
+                material.AlbedoColor.R,
+                material.AlbedoColor.G,
+                material.AlbedoColor.B,
+                1 - cursor.Transparency
+            );
+            overlay.Visible = true;
+        }
     }
 
     public void ShowCursor(int cursorIndex = 0, bool instant = true)
