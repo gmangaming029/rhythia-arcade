@@ -4,7 +4,7 @@ The arcade integration runs inside the native Godot client. It does not use a br
 
 ## Packaging
 
-Run `.\package.ps1` in PowerShell to build and export the configured **Windows Desktop** preset to `build\packages\windows.zip`. The script uses the project's bundled Godot .NET executable at `.godot-sdk\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64.exe`; the matching Windows export templates and an export preset named `Windows Desktop` in `export_presets.cfg` are also required. Use `-Preset`, `-ExportFileName`, or `-ArchiveName` to change the preset, executable name, or ZIP name.
+Run `.\package.ps1` in PowerShell to build and export the configured **Windows Desktop** preset to `build\packages\windows.zip`. The script regenerates the Windows icon from `textures\RhythiaSquircle.png`, reads the display name and version from `project.godot`, stamps that version into the executable's Windows file metadata, and excludes generated build output from the export. It uses the project's bundled Godot .NET executable at `.godot-sdk\Godot_v4.7.2-stable_mono_win64\Godot_v4.7.2-stable_mono_win64.exe`; the matching Windows export templates and an export preset named `Windows Desktop` in `export_presets.cfg` are also required. Use `-Preset`, `-ExportFileName`, or `-ArchiveName` to change the preset, executable name, or ZIP name.
 
 Free play is enabled by default on a fresh install. To start in paid-play mode, pass `--payplay` as a user argument after Godot's `--` separator:
 
