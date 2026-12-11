@@ -63,6 +63,7 @@ The current client being actively maintained, now in early testing.
 
 You can view all releases on the [Rewrite releases page](https://github.com/Rhythia/Client/releases).
 
+these downloads lead to this client
 | Platform | Direct Download |
 |---|---|
 | **Windows** | [Download](https://github.com/gmangaming029/rhythia-arcade/releases/download/playtesting/windows.zip) |
@@ -78,7 +79,7 @@ The legacy client we all know and (somewhat) love. We recommend this client if y
 > **Nightly is no longer being maintained.** All current development efforts are focused on the Rewrite client above.
 
 You can view all releases on the [Nightly releases page](https://github.com/David20122/sound-space-plus/releases).
-
+these downloads are for the nightly client not built by the rhythia arcade team
 | Platform | Direct Download |
 |---|---|
 | **Windows** | [Download](https://github.com/David20122/sound-space-plus/releases/latest/download/windows.zip) |
