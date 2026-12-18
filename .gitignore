@@ -35,3 +35,6 @@ nuget.config
 *.lscache
 .azure/project-plan.md
 .azure/integration-plan.md
+
+#files causing problems with git
+arcade_mode.md
