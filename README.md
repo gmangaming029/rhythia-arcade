@@ -181,7 +181,13 @@ game/
   cursor3.png
 ```
 
-The numbered images play in order at approximately 12 FPS and loop continuously. Add more frames by continuing the numbering (`cursor4.png`, `cursor5.png`, and so on). Numbering must start at 1 and remain consecutive; the first missing number ends the animation. If no numbered frames are present, the game uses `cursor.png` as a static cursor. Keep all frames the same dimensions for consistent sizing.
+The numbered images play in order and loop continuously. Set the animation speed with `cursor_fps` in the skin's `config.toml` (default: `12`, supported range: `1`–`120` FPS):
+
+```toml
+cursor_fps = 24
+```
+
+Add more frames by continuing the numbering (`cursor4.png`, `cursor5.png`, and so on). Numbering must start at 1 and remain consecutive; the first missing number ends the animation. If no numbered frames are present, the game uses `cursor.png` as a static cursor. Keep all frames the same dimensions for consistent sizing.
 
 ### Skin Settings Icons
 
