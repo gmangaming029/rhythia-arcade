@@ -11,4 +11,6 @@ public class SkinConfig
     public string GameSpace { get; private set; } = "grid";
 
     public string MenuSpace { get; private set; } = "waves";
+
+    public int CursorFps { get; private set; } = 12;
 }
