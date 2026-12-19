@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Godot;
 
@@ -17,7 +18,8 @@ public partial class SkinProfile : RefCounted
             return CursorImage;
         }
 
-        const ulong frameDurationMs = 83; // Approximately 12 FPS.
+        int fps = Math.Clamp(Config.CursorFps, 1, 120);
+        ulong frameDurationMs = (ulong)Math.Max(1, 1000 / fps);
         int frame = (int)((Time.GetTicksMsec() / frameDurationMs) % (ulong)CursorFrames.Count);
         return CursorFrames[frame];
     }
