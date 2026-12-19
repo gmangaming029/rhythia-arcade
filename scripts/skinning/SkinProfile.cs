@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Godot;
 
 [GlobalClass]
@@ -6,6 +7,20 @@ public partial class SkinProfile : RefCounted
     public SkinConfig Config { get; set; } = new();
 
     public ImageTexture CursorImage { get; set; } = new();
+
+    public List<ImageTexture> CursorFrames { get; set; } = [];
+
+    public ImageTexture GetCursorFrame()
+    {
+        if (CursorFrames.Count == 0)
+        {
+            return CursorImage;
+        }
+
+        const ulong frameDurationMs = 83; // Approximately 12 FPS.
+        int frame = (int)((Time.GetTicksMsec() / frameDurationMs) % (ulong)CursorFrames.Count);
+        return CursorFrames[frame];
+    }
 
     public ImageTexture GridImage { get; set; } = new();
 
