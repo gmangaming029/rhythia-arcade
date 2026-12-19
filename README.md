@@ -169,6 +169,26 @@ note_texture = "note.png"
 
 PNG and OBJ files in the user `meshes` folder are listed in **Settings** → **Visual** → **Note Mesh**. Selecting a PNG renders it as a 3D note with its alpha transparency. Choose `skin` to use the skin's configured `note_texture` or `note_mesh`. PNG notes are tinted by the selected note colors.
 
+### Animated Skin Cursor
+
+To animate the gameplay and menu cursor, place numbered PNG frames in the selected skin's `game` folder alongside `cursor.png`:
+
+```text
+game/
+  cursor.png
+  cursor1.png
+  cursor2.png
+  cursor3.png
+```
+
+The numbered images play in order and loop continuously. Set the animation speed with `cursor_fps` in the skin's `config.toml` (default: `12`, supported range: `1`–`120` FPS):
+
+```toml
+cursor_fps = 24
+```
+
+Add more frames by continuing the numbering (`cursor4.png`, `cursor5.png`, and so on). Numbering must start at 1 and remain consecutive; the first missing number ends the animation. If no numbered frames are present, the game uses `cursor.png` as a static cursor. Keep all frames the same dimensions for consistent sizing.
+
 ### Skin Settings Icons
 
 The settings category tiles use skin-loadable SVG icons. Add or replace any of these files in the selected skin folder to customize them:

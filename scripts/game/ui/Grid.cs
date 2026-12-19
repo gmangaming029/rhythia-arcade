@@ -23,6 +23,18 @@ public partial class Grid : MeshInstance3D, IUIComponent
         playfieldMesh = Mesh;
     }
 
+    public override void _Process(double delta)
+    {
+        if (Cursor == null || CursorTrail == null)
+        {
+            return;
+        }
+
+        ImageTexture frame = SkinManager.Instance.Skin.GetCursorFrame();
+        (Cursor.GetActiveMaterial(0) as StandardMaterial3D).AlbedoTexture = frame;
+        (CursorTrail.MaterialOverride as StandardMaterial3D).AlbedoTexture = frame;
+    }
+
     public override void _ExitTree()
     {
         if (Runner.Attempt == null)

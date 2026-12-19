@@ -58,6 +58,7 @@ public partial class SkinManager : Node
         // Textures
 
         skin.CursorImage = loadTexture("game/cursor.png");
+        skin.CursorFrames = loadCursorFrames();
         skin.GridImage = loadTexture("game/grid.png");
         skin.GridGuidesImage = loadTexture("game/grid_guides.png");
         skin.VisibilityAssistImage = loadTexture("game/visibility_assist.png");
@@ -275,6 +276,30 @@ public partial class SkinManager : Node
         image.GenerateMipmaps();
 
         return ImageTexture.CreateFromImage(image);
+    }
+
+    private static List<ImageTexture> loadCursorFrames()
+    {
+        var settings = SettingsManager.Instance.Settings;
+        string skinDirectory = $"{Constants.USER_FOLDER}/skins/{settings.Skin.Value}/game";
+        List<ImageTexture> frames = [];
+
+        for (int i = 1; ; i++)
+        {
+            string framePath = Path.Combine(skinDirectory, $"cursor{i}.png");
+            if (!File.Exists(framePath))
+            {
+                break;
+            }
+
+            ImageTexture frame = loadTexture($"game/cursor{i}.png");
+            if (frame != null)
+            {
+                frames.Add(frame);
+            }
+        }
+
+        return frames;
     }
 
     private static byte[] loadSound(string skinPath)

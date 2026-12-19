@@ -20,6 +20,14 @@ public partial class MenuCursor : TextureRect, ISkinnable
         UpdateSkin();
     }
 
+    public override void _Process(double delta)
+    {
+        if (Visible)
+        {
+            Texture = SkinManager.Instance.Skin.GetCursorFrame();
+        }
+    }
+
     public override void _Input(InputEvent @event)
     {
         if (@event is InputEventMouseMotion mouseMotion)
@@ -47,6 +55,6 @@ public partial class MenuCursor : TextureRect, ISkinnable
     {
         skin ??= SkinManager.Instance.Skin;
 
-        Texture = skin.CursorImage;
+        Texture = skin.GetCursorFrame();
     }
 }

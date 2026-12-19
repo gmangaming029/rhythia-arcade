@@ -98,6 +98,7 @@ public partial class SettingsGameplayPreview : Panel
         previewAttempt.Progress = elapsed * 1000 % 2400;
 
         float cursorTime = (float)elapsed;
+        cursorMaterial.AlbedoTexture = SkinManager.Instance.Skin.GetCursorFrame();
         cursor.Position = new Vector3(
             Mathf.Sin(cursorTime * 1.2f) * 1.35f,
             Mathf.Cos(cursorTime * 0.85f) * 1.35f,
@@ -127,7 +128,7 @@ public partial class SettingsGameplayPreview : Panel
     {
         playfieldMaterial.AlbedoTexture = skin.GridImage;
         gridGuidesMaterial.AlbedoTexture = skin.GridGuidesImage;
-        cursorMaterial.AlbedoTexture = skin.CursorImage;
+        cursorMaterial.AlbedoTexture = skin.GetCursorFrame();
         noteRenderer.Setup(SettingsManager.Instance.Settings, skin);
 
         if (previewSpace != null)
